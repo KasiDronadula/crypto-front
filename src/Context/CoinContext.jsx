@@ -6,6 +6,9 @@ export const CoinContext = createContext();
 
 const CoinContextProvider = (props) => {
   const [allCoin, setAllCoin] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
   const [currency, setCurrency] = useState({
     name: "usd",
     symbol: "$",
@@ -14,14 +17,33 @@ const CoinContextProvider = (props) => {
   useEffect(() => {
     const fetchAllCoin = async () => {
       try {
+        setLoading(true);
+        setError("");
+
         const res = await fetch(
-          `http://localhost:8080/api/coins/markets?currency=${currency.name}`
+          `https://crypto-back-production-d125a585.up.railway.app/api/coins/markets?currency=${currency.name}`
         );
 
+        if (!res.ok) {
+          throw new Error(`API Error: ${res.status}`);
+        }
+
         const data = await res.json();
+
+        if (!Array.isArray(data)) {
+          throw new Error("Invalid API response");
+        }
+
         setAllCoin(data);
+
+        console.log("Crypto data loaded:", data.length);
+
       } catch (err) {
-        console.error(err);
+        console.error("Error fetching crypto data:", err);
+        setError(err.message);
+        setAllCoin([]);
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -32,6 +54,8 @@ const CoinContextProvider = (props) => {
     allCoin,
     currency,
     setCurrency,
+    loading,
+    error,
   };
 
   return (
